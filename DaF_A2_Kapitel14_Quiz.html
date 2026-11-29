@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF A2 – Kapitel 14: Griasdi in München</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu A2 • Kapitel 14</div>
+            <h1>Griasdi in München</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (15 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Wo wohnen Vroni und Isabella?", audioText: "Vroni: Hallo Isabella! Wie geht's dir? Isabella: Danke, gut. Aber das Wetter hier in München ist schrecklich. Ich bin es nicht gewohnt, so viel Regen.", transcript: "Vroni: Hallo Isabella! Wie geht's dir? Isabella: Danke, gut. Aber das Wetter hier in München ist schrecklich. Ich bin es nicht gewohnt, so viel Regen.", options: ["Beide wohnen in München.", "Vroni in München und Isabella in Hildesheim.", "Beide wohnen in Hildesheim.", "Isabella in München und Vroni in Hildesheim."], correctIndex: 1, explanation: "Isabella besucht Vroni in München, kommt aber ursprünglich aus Hildesheim (laut Aufgabenstellung)." },
+      { id: 2, category: "Hörverstehen", prompt: "Wie ist der Wetterbericht für München?", audioText: "Vroni: Der Wetterbericht sagt starken Regen und 11 Grad voraus.", transcript: "Vroni: Der Wetterbericht sagt starken Regen und 11 Grad voraus.", options: ["Sonnig und 21 Grad.", "Starker Regen und 11 Grad.", "Schnee und -5 Grad.", "Wolkig und 15 Grad."], correctIndex: 1, explanation: "Vroni sagt: „Der Wetterbericht sagt starken Regen und 11 Grad voraus.“" },
+      { id: 3, category: "Hörverstehen", prompt: "Was wollen Isabella und Vroni eigentlich machen?", audioText: "Vroni: Wir wollten doch eigentlich spazieren gehen.", transcript: "Vroni: Wir wollten doch eigentlich spazieren gehen.", options: ["Ins Kino gehen", "Spazieren gehen", "Einkaufen gehen", "In die Bibliothek gehen"], correctIndex: 1, explanation: "Sie sagen: „Wir wollten doch eigentlich spazieren gehen.“" },
+      { id: 4, category: "Hörverstehen", prompt: "Was ist Isabellas Problem?", audioText: "Isabella: Ich habe keine Wanderschuhe mitgebracht und auch keine warme Jacke.", transcript: "Isabella: Ich habe keine Wanderschuhe mitgebracht und auch keine warme Jacke.", options: ["Sie hat keinen Regenschirm.", "Sie hat keine Wanderschuhe und keine warme Jacke.", "Sie hat sich verlaufen.", "Sie hat Hunger."], correctIndex: 1, explanation: "Isabella sagt: „Ich habe keine Wanderschuhe mitgebracht und auch keine warme Jacke.“" },
+      { id: 5, category: "Hörverstehen", prompt: "Wie findet Vroni das Jäckchen (Flyer)?", audioText: "Vroni: Das Jäckchen finde ich praktisch. Es ist nicht zu warm, aber es schützt vor Regen.", transcript: "Vroni: Das Jäckchen finde ich praktisch. Es ist nicht zu warm, aber es schützt vor Regen.", options: ["Altmodisch", "Hässlich", "Praktisch", "Zu teuer"], correctIndex: 2, explanation: "Vroni sagt: „Das Jäckchen finde ich praktisch.“" },
+      { id: 6, category: "Hörverstehen", prompt: "Wie findet Vroni das weiße Blüschen?", audioText: "Vroni: Das weiße Blüschen finde ich etwas altmodisch.", transcript: "Vroni: Das weiße Blüschen finde ich etwas altmodisch.", options: ["Modern", "Altmodisch", "Schick", "Sportlich"], correctIndex: 1, explanation: "Vroni sagt: „Das weiße Blüschen finde ich etwas altmodisch.“" },
+      { id: 7, category: "Hörverstehen", prompt: "Welche Kleidergröße hat Isabella?", audioText: "Verkäuferin: Welche Größe haben Sie? Isabella: Ich habe Größe 44.", transcript: "Verkäuferin: Welche Größe haben Sie? Isabella: Ich habe Größe 44.", options: ["Größe 36", "Größe 40", "Größe 44", "Größe 48"], correctIndex: 2, explanation: "Isabella sagt: „Ich habe Größe 44.“" },
+      { id: 8, category: "Hörverstehen", prompt: "Wie viel kostet der Wintermantel?", audioText: "Verkäuferin: Der Mantel kostet 89 Euro.", transcript: "Verkäuferin: Der Mantel kostet 89 Euro.", options: ["49,95 Euro", "59 Euro", "89 Euro", "159 Euro"], correctIndex: 2, explanation: "Die Verkäuferin sagt: „Der Mantel kostet 89 Euro.“" },
+      { id: 9, category: "Hörverstehen", prompt: "Kann Isabella den Mantel umtauschen?", audioText: "Isabella: Kann ich den Mantel eventuell wieder umtauschen? Verkäuferin: Ja, das geht, aber nur mit Kassenbon.", transcript: "Isabella: Kann ich den Mantel eventuell wieder umtauschen? Verkäuferin: Ja, das geht, aber nur mit Kassenbon.", options: ["Nein, Umtausch ist ausgeschlossen.", "Ja, aber nur mit Kassenbon.", "Ja, aber nur innerhalb von 2 Tagen.", "Nur gegen Bargeld."], correctIndex: 1, explanation: "Die Verkäuferin sagt: „Ja, das geht, aber nur mit Kassenbon.“" },
+      { id: 10, category: "Hörverstehen", prompt: "In welchen Farben gibt es den Wintermantel?", audioText: "Verkäuferin: Den Wintermantel haben wir in Rot, Blau und Schwarz.", transcript: "Verkäuferin: Den Wintermantel haben wir in Rot, Blau und Schwarz.", options: ["Grün, Gelb, Blau", "Rot, Blau, Schwarz", "Weiß, Grau, Beige", "Nur in Schwarz"], correctIndex: 1, explanation: "Laut Flyer/Dialog gibt es den Mantel in Rot, Blau und Schwarz." },
+      { id: 11, category: "Hörverstehen", prompt: "Wie heißt das neue Bekleidungsgeschäft?", audioText: "Vroni: Schau mal, ein Flyer für 'Mein Kleiderbügel'.", transcript: "Vroni: Schau mal, ein Flyer für 'Mein Kleiderbügel'.", options: ["Mode Müller", "Kleiderparadies", "Mein Kleiderbügel", "Isabellas Laden"], correctIndex: 2, explanation: "Auf dem Flyer steht: „Mein Kleiderbügel“." },
+      { id: 12, category: "Hörverstehen", prompt: "Wo befindet sich das Geschäft?", audioText: "Flyer: Wo: Amalienstraße 55b.", transcript: "Flyer: Wo: Amalienstraße 55b.", options: ["Amalienstraße 55b", "Marienplatz 1", "Bahnhofstraße 10", "Hauptstraße 5"], correctIndex: 0, explanation: "Im Flyer steht: „Wo: Amalienstraße 55b.“" },
+      { id: 13, category: "Hörverstehen", prompt: "Wie viel Rabatt gibt es auf Jacken und Hosen?", audioText: "Flyer: 20 Prozent Rabatt auf alle Jacken und Hosen bis zum 15. Oktober.", transcript: "Flyer: 20 Prozent Rabatt auf alle Jacken und Hosen bis zum 15. Oktober.", options: ["10 Prozent", "15 Prozent", "20 Prozent", "50 Prozent"], correctIndex: 2, explanation: "Der Flyer verspricht: „20 Prozent Rabatt auf alle Jacken und Hosen...“" },
+      { id: 14, category: "Hörverstehen", prompt: "Wie findet Vroni den Pullover mit Rollkragen?", audioText: "Vroni: Den Pullover mit Rollkragen finde ich klasse.", transcript: "Vroni: Den Pullover mit Rollkragen finde ich klasse.", options: ["Langweilig", "Klasse", "Unbequem", "Zu kurz"], correctIndex: 1, explanation: "Vroni sagt: „Den Pullover mit Rollkragen finde ich klasse.“" },
+      { id: 15, category: "Hörverstehen", prompt: "Wie findet Isabella den Rock?", audioText: "Isabella: Den Rock finde ich zu kurz.", transcript: "Isabella: Den Rock finde ich zu kurz.", options: ["Zu lang", "Zu kurz", "Perfekt", "Altmodisch"], correctIndex: 1, explanation: "Isabella sagt: „Den Rock finde ich zu kurz.“" },
+
+      // --- LESEVERSTEHEN (15 Fragen) ---
+      { id: 16, category: "Leseverstehen", prompt: "Was verkauft das Geschäft „Mein Kleiderbügel“?", options: ["Nur Schuhe", "Kleidung und Accessoires", "Nur Hüte", "Nur Taschen"], correctIndex: 1, explanation: "Im Flyer steht: „stilvolle, modische Kleidungsstücke... Auch angesagte Accessoires...“" },
+      { id: 17, category: "Leseverstehen", prompt: "Wie viel kostet die Lederjacke?", options: ["89 Euro", "179,99 Euro", "49,95 Euro", "59 Euro"], correctIndex: 1, explanation: "Im Flyer steht: „Lederjacke mit Gürtel... 179,99 Euro“." },
+      { id: 18, category: "Leseverstehen", prompt: "Aus welchem Material ist die weiße Bluse?", options: ["Baumwolle", "Wolle", "Leinen", "Seide"], correctIndex: 2, explanation: "Im Flyer steht: „Bluse aus reinem Leinen...“" },
+      { id: 19, category: "Leseverstehen", prompt: "In welchen Farben gibt es die Kapuzenjacke?", options: ["Rot, Blau, Schwarz", "Grün, Schwarz, Grau", "Weiß, Beige, Gelb", "Nur Schwarz"], correctIndex: 1, explanation: "Im Flyer steht: „Kapuzenjacke in Grün / Schwarz / Grau...“" },
+      { id: 20, category: "Leseverstehen", prompt: "Was ist „Das Kleiderrad“?", options: ["Ein Fahrradladen", "Ein Laden, in dem man Kleider tauschen oder ausleihen kann", "Ein Secondhandladen für Kinderkleidung", "Ein Online-Shop"], correctIndex: 1, explanation: "Im Text steht: „Dort kann man Kleider... tauschen oder ausleihen.“" },
+      { id: 21, category: "Leseverstehen", prompt: "Was ist das Motto von „Das Kleiderrad“?", options: ["'Kaufen ist besser'", "'Finde und tausche'", "'Neu ist immer besser'", "'Sparen macht Spaß'"], correctIndex: 1, explanation: "Im Text steht: „'Finde und tausche' ist das Motto.“" },
+      { id: 22, category: "Leseverstehen", prompt: "Wie funktioniert das Kleiderpaket per Post?", options: ["Man kauft die Kleidung.", "Man zahlt monatlich, bekommt Kleidung, schickt sie zurück und bekommt neue.", "Man muss die Kleidung behalten.", "Man schickt seine eigene Kleidung hin."], correctIndex: 1, explanation: "Im Text steht: „... zahlt pro Monat einen Beitrag. Nach vier Wochen schickt man diese wieder kostenlos zurück und bekommt ein neues Kleiderpaket.“" },
+      { id: 23, category: "Leseverstehen", prompt: "Was bedeutet „kollaborative Ökonomie“?", options: ["Man kauft alles selbst.", "Wichtiger als der Besitz ist der Zugang zu einem Produkt.", "Man arbeitet zusammen im Büro.", "Man spart Geld durch Nichtstun."], correctIndex: 1, explanation: "Im Text steht in Klammern: „Wichtiger als der Besitz von einem Produkt ist der Zugang zu diesem.“" },
+      { id: 24, category: "Leseverstehen", prompt: "Was ist ein „Secondhandladen“?", options: ["Ein Laden für neue Kleidung", "Ein Laden für gebrauchte Kleidung", "Ein Laden für Schuhe", "Ein Laden für Möbel"], correctIndex: 1, explanation: "Secondhand bedeutet, dass die Kleidung bereits getragen wurde (gebraucht)." },
+      { id: 25, category: "Leseverstehen", prompt: "Was ist ein „Flohmarkt“?", options: ["Ein Markt für neue Waren", "Ein Markt für gebrauchte Waren", "Ein Supermarkt", "Ein Wochenmarkt für Obst"], correctIndex: 1, explanation: "Auf einem Flohmarkt werden gebrauchte Dinge verkauft." },
+      { id: 26, category: "Leseverstehen", prompt: "Was ist ein „Kassenbon“?", options: ["Ein Gutschein", "Ein Quittung / Beleg für den Einkauf", "Eine Kreditkarte", "Ein Rabattcoupon"], correctIndex: 1, explanation: "Der Kassenbon ist der Beleg, den man nach dem Bezahlen bekommt." },
+      { id: 27, category: "Leseverstehen", prompt: "Was bedeutet „umtauschen“?", options: ["Etwas wegwerfen", "Etwas gegen etwas anderes tauschen", "Etwas kaufen", "Etwas verkaufen"], correctIndex: 1, explanation: "Beim Umtauschen gibt man die gekaufte Ware zurück und bekommt etwas anderes dafür." },
+      { id: 28, category: "Leseverstehen", prompt: "Was ist eine „Umkleidekabine“?", options: ["Ein Raum zum Bezahlen", "Ein Raum zum Anprobieren von Kleidung", "Ein Lagerraum", "Ein Raum für Kundenkarten"], correctIndex: 1, explanation: "In der Umkleidekabine kann man Kleidung anprobieren." },
+      { id: 29, category: "Leseverstehen", prompt: "Was bedeutet „nachhaltig“ (im Kontext von Kleidung)?", options: ["Sehr billig", "Umweltfreundlich und ressourcenschonend", "Sehr modisch", "Aus Plastik"], correctIndex: 1, explanation: "Nachhaltige Mode ist ökologisch und sozial verträglich produziert." },
+      { id: 30, category: "Leseverstehen", prompt: "Was ist ein „Kaufhaus“?", options: ["Ein kleines Geschäft", "Ein großes Geschäft mit vielen Abteilungen", "Ein Markt", "Ein Online-Shop"], correctIndex: 1, explanation: "Ein Kaufhaus ist ein großes Einzelhandelsgeschäft." },
+
+      // --- GRAMMATIK (20 Fragen) ---
+      { id: 31, category: "Grammatik", prompt: "Diminutiv: Welches Geschlecht haben Wörter auf „-chen“?", options: ["Maskulinum", "Femininum", "Neutrum", "Plural"], correctIndex: 2, explanation: "Alle Nomen mit der Endung „-chen“ sind neutral (das)." },
+      { id: 32, category: "Grammatik", prompt: "Diminutiv: Was ist die Verkleinerungsform von „Jacke“?", options: ["Jackchen", "Jäckchen", "Jacklein", "Jäcklein"], correctIndex: 1, explanation: "Jacke -> Jäckchen (mit Umlaut)." },
+      { id: 33, category: "Grammatik", prompt: "Diminutiv: Was ist die Verkleinerungsform von „Bluse“?", options: ["Bluschen", "Blüschen", "Bluselein", "Bluslein"], correctIndex: 1, explanation: "Bluse -> Blüschen (mit Umlaut)." },
+      { id: 34, category: "Grammatik", prompt: "Diminutiv: Was ist die Verkleinerungsform von „Rock“?", options: ["Rockchen", "Röckchen", "Rocklein", "Röcklein"], correctIndex: 1, explanation: "Rock -> Röckchen (mit Umlaut)." },
+      { id: 35, category: "Grammatik", prompt: "Was kann die Endung „-chen“ zusätzlich ausdrücken?", options: ["Etwas ist sehr groß.", "Etwas ist hässlich.", "Zuneigung (ich finde etwas hübsch/nett) oder Ironie.", "Etwas ist teuer."], correctIndex: 2, explanation: "Diminutive können auch Zuneigung oder (wie im Buch) Ironie ausdrücken." },
+      { id: 36, category: "Grammatik", prompt: "Von welchem Wort stammt die Verkleinerungsform „Mädchen“ ab?", options: ["Maid", "Magd", "Mutter", "Mädel"], correctIndex: 1, explanation: "Im Buch steht: „Das Wort „Mädchen“ entstand im 17. Jh. und ist die Verkleinerungsform zu „Magd“...“" },
+      { id: 37, category: "Grammatik", prompt: "Welche Diminutiv-Endung ist typisch für das Bairische/Österreichische?", options: ["-chen", "-lein", "-erl", "-li"], correctIndex: 2, explanation: "Im Buch steht: „Österreich / Bayern: auch „erl“ → das Jackerl“." },
+      { id: 38, category: "Grammatik", prompt: "Welche Diminutiv-Endung ist typisch für das Schweizerdeutsche?", options: ["-chen", "-lein", "-erl", "-li"], correctIndex: 3, explanation: "Im Buch steht: „Schweiz: auch „li“ → das Jäckli“." },
+      { id: 39, category: "Grammatik", prompt: "Interrogativpronomen: „___ Pullover meinst du?“", options: ["Welcher", "Welchen", "Welches", "Welche"], correctIndex: 1, explanation: "„Pullover“ ist maskulin, Akkusativ (meinen) -> Welchen." },
+      { id: 40, category: "Grammatik", prompt: "Demonstrativpronomen: „Ich meine ___ hier, den dunkelgrünen.“", options: ["dieser", "diesen", "dieses", "diese"], correctIndex: 1, explanation: "Akkusativ Maskulin -> diesen." },
+      { id: 41, category: "Grammatik", prompt: "Interrogativpronomen: „___ Jacke gefällt dir?“", options: ["Welcher", "Welchen", "Welche", "Welches"], correctIndex: 2, explanation: "„Jacke“ ist feminin, Nominativ -> Welche." },
+      { id: 42, category: "Grammatik", prompt: "Interrogativpronomen: „Zu ___ Pulli passt die Bluse?“", options: ["welchem", "welchen", "welcher", "welches"], correctIndex: 0, explanation: "„zu“ + Dativ Maskulin -> welchem." },
+      { id: 43, category: "Grammatik", prompt: "Demonstrativpronomen: „Ich nehme ___ hier.“ (Mantel)", options: ["dieser", "diesen", "diesem", "dieses"], correctIndex: 1, explanation: "Akkusativ Maskulin -> diesen." },
+      { id: 44, category: "Grammatik", prompt: "Interrogativpronomen: „___ Modell meinst du?“", options: ["Welcher", "Welchen", "Welches", "Welche"], correctIndex: 2, explanation: "„Modell“ ist neutral, Akkusativ -> Welches." },
+      { id: 45, category: "Grammatik", prompt: "Demonstrativpronomen: „Antwort: ___ hier in Lila.“ (Modell)", options: ["Dieser", "Diesen", "Dieses", "Diese"], correctIndex: 2, explanation: "Neutrum, Akkusativ -> Dieses." },
+      { id: 46, category: "Grammatik", prompt: "Demonstrativpronomen: „Wie findest du ___ Mantel?“", options: ["dieser", "diesen", "diesem", "dieses"], correctIndex: 1, explanation: "Akkusativ Maskulin -> diesen." },
+      { id: 47, category: "Grammatik", prompt: "Was macht das Fragepronomen „welch-“?", options: ["Es weist auf etwas hin.", "Es fragt nach Dingen und Personen.", "Es verneint etwas.", "Es beschreibt eine Menge."], correctIndex: 1, explanation: "„welch-“ wird für Fragen verwendet (Welcher Pullover?)." },
+      { id: 48, category: "Grammatik", prompt: "Was macht das Demonstrativpronomen „dies-“?", options: ["Es fragt nach Dingen.", "Es weist auf Dinge und Personen hin.", "Es verneint etwas.", "Es beschreibt eine Menge."], correctIndex: 1, explanation: "„dies-“ weist auf etwas Bestimmtes hin (Dieser Pullover hier)." },
+      { id: 49, category: "Grammatik", prompt: "Welche Endung haben „welch-“ und „dies-“ im Nominativ Maskulinum?", options: ["-e", "-er", "-es", "-en"], correctIndex: 1, explanation: "Welcher / Dieser (Maskulinum, Nominativ)." },
+      { id: 50, category: "Grammatik", prompt: "Welche Endung haben „welch-“ und „dies-“ im Nominativ Neutrum?", options: ["-e", "-er", "-es", "-en"], correctIndex: 2, explanation: "Welches / Dieses (Neutrum, Nominativ)." },
+
+      // --- WORTSCHATZ (10 Fragen) ---
+      { id: 51, category: "Wortschatz", prompt: "Was ist ein „Rock“?", options: ["Eine Hose", "Ein Kleidungsstück für die Beine (nicht getrennt)", "Ein Hemd", "Eine Jacke"], correctIndex: 1, explanation: "Ein Rock ist ein Beinkleid, das nicht zwischen den Beinen getrennt ist." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist eine „Bluse“?", options: ["Ein Hemd für Männer", "Ein feminines Oberteil", "Eine Hose", "Ein Mantel"], correctIndex: 1, explanation: "Die Bluse ist ein Oberteil für Frauen." },
+      { id: 53, category: "Wortschatz", prompt: "Was ist ein „Pullover“?", options: ["Ein langärmeliges Oberteil aus Wolle/Baumwolle", "Eine kurze Hose", "Ein Hemd", "Eine Mütze"], correctIndex: 0, explanation: "Ein Pullover ist ein warmes Oberteil." },
+      { id: 54, category: "Wortschatz", prompt: "Was bedeutet „bequem“?", options: ["Unangenehm zu tragen", "Angenehm zu tragen", "Sehr teuer", "Sehr hässlich"], correctIndex: 1, explanation: "Bequeme Kleidung ist angenehm zu tragen." },
+      { id: 55, category: "Wortschatz", prompt: "Was bedeutet „hässlich“?", options: ["Sehr schön", "Unschön / nicht schön", "Modern", "Praktisch"], correctIndex: 1, explanation: "Hässlich ist das Gegenteil von schön." },
+      { id: 56, category: "Wortschatz", prompt: "Was bedeutet „sportlich“ (bei Kleidung)?", options: ["Sehr elegant", "Lässig, für den Sport geeignet", "Altmodisch", "Zu eng"], correctIndex: 1, explanation: "Sportliche Kleidung ist lässig und bequem." },
+      { id: 57, category: "Wortschatz", prompt: "Was ist ein „Kassenbon“?", options: ["Ein Gutschein", "Ein Beleg / eine Quittung", "Eine Kreditkarte", "Ein Rabatt"], correctIndex: 1, explanation: "Der Kassenbon ist der Beleg für den Einkauf." },
+      { id: 58, category: "Wortschatz", prompt: "Was bedeutet „umtauschen“?", options: ["Etwas wegwerfen", "Etwas gegen etwas anderes tauschen", "Etwas kaufen", "Etwas verkaufen"], correctIndex: 1, explanation: "Beim Umtausch gibt man die Ware zurück und bekommt etwas anderes." },
+      { id: 59, category: "Wortschatz", prompt: "Was ist eine „Umkleidekabine“?", options: ["Ein Raum zum Bezahlen", "Ein Raum zum Anprobieren", "Ein Lagerraum", "Ein Raum für Kundenkarten"], correctIndex: 1, explanation: "In der Umkleidekabine probiert man Kleidung an." },
+      { id: 60, category: "Wortschatz", prompt: "Was bedeutet „nachhaltig“?", options: ["Sehr billig", "Umweltfreundlich und ressourcenschonend", "Sehr modisch", "Aus Plastik"], correctIndex: 1, explanation: "Nachhaltigkeit bezieht sich auf ökologische und soziale Verträglichkeit." },
+
+      // --- LÜCKENTEXT (5 Fragen) ---
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie das Diminutiv: „Das ist ein ___ .“ (Jacke)", options: ["Jäckchen", "Jackchen", "Jäcklein", "Jacke"], correctIndex: 0, explanation: "Die Verkleinerungsform von Jacke ist Jäckchen." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie das Fragepronomen: „___ Farbe magst du?“", options: ["Welcher", "Welchen", "Welche", "Welches"], correctIndex: 2, explanation: "„Farbe“ ist feminin, Nominativ -> Welche." },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie das Demonstrativpronomen: „Ich nehme ___ Mantel.“", options: ["dieser", "diesen", "diesem", "dieses"], correctIndex: 1, explanation: "Akkusativ Maskulin -> diesen." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie das Diminutiv: „Das ist ein ___ .“ (Bluse)", options: ["Bluschen", "Blüschen", "Bluslein", "Bluse"], correctIndex: 1, explanation: "Die Verkleinerungsform von Bluse ist Blüschen." },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie: „Das Mädchen ist die Verkleinerungsform von ___ .“", options: ["Magd", "Maid", "Mutter", "Mädel"], correctIndex: 0, explanation: "Laut Text kommt Mädchen von Magd." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
